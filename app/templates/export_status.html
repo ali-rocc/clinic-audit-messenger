@@ -1,0 +1,9 @@
+<span class="export-status" data-export-state="{{ draft.export_state }}">
+{% if draft.export_state == 'outdated' %}{{ 'Export needs updating' if lang == 'en' else 'يلزم تحديث التصدير' }}
+{% elif draft.export_state == 'exported' %}{{ 'Exported' if lang == 'en' else 'تم التصدير' }}
+{% elif draft.status == 'finalized' %}{{ 'Review messages to export' if lang == 'en' else 'راجع الرسائل للتصدير' }}
+{% else %}{{ 'Audit patients' if lang == 'en' else 'تدقيق المرضى' }}{% endif %}
+</span>
+{% if draft.payload.get('last_export') %}{% set exported = draft.payload.last_export %}
+<small>{{ 'Last export' if lang == 'en' else 'آخر تصدير' }}: {{ format_riyadh(exported.at) }} · {{ exported.exported_count }} {{ 'messages' if lang == 'en' else 'رسالة' }} · {{ exported.excluded_count }} {{ 'doctors excluded' if lang == 'en' else 'طبيب مستبعد' }}</small>
+{% endif %}

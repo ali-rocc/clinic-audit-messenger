@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ tr.review_title }}{% endblock %}
+{% block content %}
+{% set workflow_step = 4 if run.can_export else 3 %}{% set prepared = not run.raw_audit_id %}{% include 'workflow_tracker.html' %}
+<section class="review-header">
+  <div><div class="eyebrow">{{ period_label }}</div><h1>{{ tr.review_title }}</h1><p class="muted">{{ run.filename }} · {{ run.sheet }}</p></div>
+  <div class="review-actions">
+    {% if run.raw_audit_id %}<a class="button ghost large" href="/raw-audits/{{ run.raw_audit_id }}/workbook">{{ 'Detailed audit' if lang == 'en' else 'التدقيق التفصيلي' }} <span>↓</span></a>{% endif %}
+    <form id="export-form" method="post" action="/runs/{{ run.id }}/export">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="button primary large" type="submit" {% if not run.can_export %}disabled{% endif %}>{{ tr.export }} <span>↓</span></button>
+    </form>
+  </div>
+</section>
+<div class="review-progress" role="status" aria-live="polite"><strong><span id="reviewed-count">{{ run.reviewed_count }}</span> / {{ run.ready|length }}</strong> {{ 'messages reviewed' if lang == 'en' else 'رسائل تمت مراجعتها' }} · {{ run.unresolved|length }} {{ 'doctors excluded from export' if lang == 'en' else 'أطباء مستبعدون من التصدير' }}</div>
+<div id="export-result" role="status" aria-live="polite" hidden></div>
+<a class="button secondary" id="return-to-audit" href="{{ '/raw-audits/' ~ run.raw_audit_id if run.raw_audit_id else '/' }}">{{ ('Return to audit' if run.raw_audit_id else 'Return home') if lang == 'en' else ('العودة للتدقيق' if run.raw_audit_id else 'العودة للرئيسية') }}</a>
+<section class="metric-grid">
+  <article><small>{{ tr.audit_rows }}</small><strong>{{ run.row_count }}</strong></article>
+  <article><small>{{ tr.doctors_count }}</small><strong>{{ run.messages|length }}</strong></article>
+  <article class="good"><small>{{ tr.ready }}</small><strong>{{ run.ready|length }}</strong></article>
+  <article class="warn"><small>{{ tr.unresolved }}</small><strong>{{ run.unresolved|length }}</strong></article>
+  <article><small>{{ tr.period }}</small><strong class="date-range">{{ run.start_date.strftime('%Y/%m/%d') }}<br>{{ run.end_date.strftime('%Y/%m/%d') }}</strong></article>
+</section>
+{% if run.warnings %}<div class="alert warning">{% for warning in run.warnings %}<div>{{ warning }}</div>{% endfor %}</div>{% endif %}
+{% if run.unresolved %}
+<section class="panel unresolved-panel">
+  <div class="section-heading"><div><div class="eyebrow">CHECK BEFORE EXPORT</div><h2>{{ tr.unresolved }}</h2></div><a href="/admin/doctors" class="button secondary small">{{ tr.doctors }}</a></div>
+  <div class="unresolved-grid">
+  {% for item in run.unresolved %}
+    <article><span class="status-dot"></span><div><strong>{{ item.doctor.salutation if item.doctor else item.source_name }}</strong><small>{{ item.source_name }} · {{ tr[item.status] if item.status in tr else item.reason }}</small><em>{{ item.row_count }} rows excluded</em></div></article>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+<section class="message-list" data-run-id="{{ run.id }}">
+  <div class="section-heading"><div><div class="eyebrow">{{ run.ready|length }} SEND-READY ROWS</div><h2>{{ tr.ready }}</h2></div><span id="save-state" class="save-state">{{ tr.saved }}</span></div>
+  {% for item in run.ready %}
+  <article class="message-card">
+    <header><div class="avatar">{{ item.doctor.salutation.replace('Dr. ', '')[:2] }}</div><div><h3>{{ item.doctor.salutation }}</h3><p>{{ item.doctor.phone }} · {{ item.row_count }} audit rows</p></div><span class="pill ready">{{ tr.ready }}</span></header>
+    <textarea class="message-editor" data-doctor-id="{{ item.doctor.id }}" data-version="{{ item.version }}" aria-label="{{ ('Message for ' if lang == 'en' else 'رسالة إلى ') ~ item.doctor.salutation }}" spellcheck="false" dir="ltr">{{ item.message }}</textarea>
+    <label class="message-review-label"><input type="checkbox" class="message-reviewed" {% if item.reviewed %}checked{% endif %}>{{ 'Reviewed' if lang == 'en' else 'تمت المراجعة' }} <span class="muted">{{ 'Editing this message requires another review.' if lang == 'en' else 'يتطلب تعديل الرسالة مراجعتها مجدداً.' }}</span></label>
+  </article>
+  {% endfor %}
+</section>
+{% if not run.ready %}<div class="empty-state">{{ tr.no_ready }}</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Agreements' if lang == 'en' else 'الاتفاقيات' }}{% endblock %}
+{% block page_name %}{{ 'Agreements' if lang == 'en' else 'الاتفاقيات' }}{% endblock %}
+{% block content %}
+{% set workflow_step = 1 %}{% include 'agreement_workflow.html' %}
+<section class="page-heading">
+  <div class="eyebrow">{{ 'AGREEMENT FOLLOW-UP' if lang == 'en' else 'متابعة الاتفاقيات' }}</div>
+  <h1>{{ 'Prepare agreement messages' if lang == 'en' else 'إعداد رسائل الاتفاقيات' }}</h1>
+  <p class="lede">{{ 'Ask doctors whether treatment is complete or further visits are required for patients with remaining agreement balances.' if lang == 'en' else 'اسأل الأطباء عن اكتمال العلاج أو الحاجة لزيارات إضافية للمرضى الذين لديهم أرصدة متبقية في الاتفاقيات.' }}</p>
+</section>
+<div class="alert warning">{{ 'Download only. Agreement data and edits are held in memory and discarded after WhatsApp export, cancellation, logout, or session expiry. No agreement history is saved.' if lang == 'en' else 'للتنزيل فقط. تُحفظ البيانات والتعديلات مؤقتاً في الذاكرة وتُحذف بعد تصدير رسائل واتساب أو الإلغاء أو تسجيل الخروج أو انتهاء الجلسة. لا يُحفظ سجل للاتفاقيات.' }}</div>
+<section class="panel narrow">
+{% if pending %}
+  <h2>{{ tr.select_sheet }}</h2>
+  <p>{{ pending.filename }} · {{ pending.report_date }}</p>
+  <form method="post" action="/agreements/{{ pending.id }}/select-sheet" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% for sheet in pending.sheets %}<label class="radio-card"><input type="radio" name="sheet_name" value="{{ sheet }}" required><span>{{ sheet }}</span></label>{% endfor %}
+    <button class="button primary" type="submit">{{ tr.continue }}</button>
+  </form>
+  <form method="post" action="/agreements/{{ pending.id }}/cancel"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button ghost" type="submit">{{ 'Cancel and discard' if lang == 'en' else 'إلغاء وحذف' }}</button></form>
+{% else %}
+  <form id="agreement-upload" action="/agreements" method="post" class="stack-form" data-max-bytes="{{ request.app.state.settings.max_upload_bytes }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ 'Agreement workbook' if lang == 'en' else 'ملف الاتفاقيات' }}<input id="agreement-file" type="file" accept=".xlsx" required></label>
+    <p class="muted">.xlsx · {{ request.app.state.settings.max_upload_bytes // 1048576 }} MB {{ 'maximum' if lang == 'en' else 'كحد أقصى' }}</p>
+    <p class="muted">{{ 'Only these four columns are required, in any order. Extra columns are ignored.' if lang == 'en' else 'هذه الأعمدة الأربعة فقط مطلوبة بأي ترتيب. يتم تجاهل الأعمدة الإضافية.' }}</p>
+    <p class="muted" dir="ltr">File No. · Patient Name · Doctor · Remained</p>
+    <p>{{ 'Download a separate Excel file for each doctor with blank Under Treatment, Deactivate, Other, and Call Center columns for discussion.' if lang == 'en' else 'نزّل ملف Excel منفصلاً لكل طبيب مع أعمدة فارغة Under Treatment وDeactivate وOther وCall Center للمناقشة.' }}</p>
+    <label>{{ 'Report date' if lang == 'en' else 'تاريخ التقرير' }}<input id="agreement-date" type="date" value="{{ today }}" data-today="{{ today }}" required></label>
+    <p>{{ 'Only positive remaining balances are included. Repeated patient rows stay separate. Messages are in English.' if lang == 'en' else 'تُدرج الأرصدة المتبقية الموجبة فقط، وتبقى صفوف المريض المتكررة منفصلة. الرسائل باللغة الإنجليزية.' }}</p>
+    <div id="agreement-upload-error" class="alert error agreement-upload-error" role="alert" hidden></div>
+    <button class="button primary large" type="submit">{{ 'Prepare messages' if lang == 'en' else 'إعداد الرسائل' }}</button>
+    <noscript>{{ 'Enable JavaScript to upload without temporary files.' if lang == 'en' else 'يرجى تفعيل JavaScript لرفع الملف.' }}</noscript>
+  </form>
+{% endif %}
+</section>
+{% if issues %}<section class="panel issue-panel"><div class="issue-list">{% for issue in issues %}<div><code>{{ issue.sheet }} · {{ issue.row }} · {{ issue.column }}</code><span>{{ issue.message }}</span></div>{% endfor %}</div></section>{% endif %}
+{% endblock %}

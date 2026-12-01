@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ tr.doctors }}{% endblock %}
+{% block content %}
+<section class="section-heading page-heading"><div><div class="eyebrow">ADMINISTRATION</div><h1>{{ tr.doctors }}</h1><p class="muted">Exact Arabic aliases connect audit rows to approved WhatsApp contacts.</p></div><a class="button primary" href="/admin/doctors/new">+ {{ tr.add_doctor }}</a></section>
+<section class="table-panel">
+  <table>
+    <thead><tr><th>#</th><th>{{ tr.canonical_ar }}</th><th>{{ tr.salutation }}</th><th>{{ tr.phone }}</th><th>{{ tr.status }}</th><th>{{ tr.actions }}</th></tr></thead>
+    <tbody>
+    {% for doctor in doctors %}
+      <tr><td>{{ doctor.export_order }}</td><td><strong>{{ doctor.canonical_ar }}</strong><small>{{ doctor.aliases|length }} alias(es)</small></td><td dir="ltr">{{ doctor.salutation }}</td><td dir="ltr">{{ doctor.phone or '—' }}</td><td>{% if not doctor.active %}<span class="pill neutral">Inactive</span>{% elif doctor.phone %}<span class="pill ready">{{ tr.ready }}</span>{% else %}<span class="pill warning">{{ tr.missing_phone }}</span>{% endif %}</td><td><a class="button ghost small" href="/admin/doctors/{{ doctor.id }}">{{ tr.edit }}</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
+

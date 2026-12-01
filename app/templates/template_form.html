@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ tr.templates }}{% endblock %}
+{% block content %}
+<section class="page-heading"><div class="eyebrow">ADMINISTRATION</div><h1>{{ tr.templates }}</h1><p class="muted">{{ tr.template_help }}</p></section>
+<form method="post" class="template-layout">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <section class="panel template-card">
+    <h2>Message frame</h2>
+    <label>{{ tr.clinic }}<input name="clinic" value="{{ template.clinic }}" required></label>
+    <label>Title<textarea name="title" rows="2" required>{{ template.title }}</textarea></label>
+    <label>Introduction<textarea name="intro" rows="3" required>{{ template.intro }}</textarea></label>
+    <label>Closing<textarea name="closing" rows="3" required>{{ template.closing }}</textarea></label>
+  </section>
+  <section class="panel template-card criteria-callout">
+    <h2>{{ 'Checklist messages' if lang == 'en' else 'رسائل بنود التدقيق' }}</h2>
+    <p class="muted">{{ 'Completed, missing and N/A wording now belongs to each configurable checklist item.' if lang == 'en' else 'يمكن تعديل نصوص مكتمل ومفقود وغير منطبق لكل بند في قائمة التدقيق.' }}</p>
+    <a class="button secondary" href="/admin/audit-criteria">{{ 'Manage checklist items' if lang == 'en' else 'إدارة بنود التدقيق' }} →</a>
+  </section>
+  <section class="panel template-card">
+    <h2>Fixed findings</h2>
+    <label class="checkbox-field"><input type="checkbox" name="clinical_enabled" {% if template.clinical_enabled %}checked{% endif %}><span>Include Clinical Template finding</span></label>
+    <label><textarea name="clinical_text" rows="3" required>{{ template.clinical_text }}</textarea></label>
+    <label class="checkbox-field"><input type="checkbox" name="icd_enabled" {% if template.icd_enabled %}checked{% endif %}><span>Include ICD-10 finding</span></label>
+    <label><textarea name="icd_text" rows="3" required>{{ template.icd_text }}</textarea></label>
+  </section>
+  <div class="sticky-actions"><button class="button primary large" type="submit">{{ tr.save }}</button></div>
+</form>
+{% endblock %}

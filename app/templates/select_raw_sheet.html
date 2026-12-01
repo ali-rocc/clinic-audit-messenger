@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ tr.select_sheet }}{% endblock %}
+{% block content %}
+{% set workflow_step = 1 %}{% include 'workflow_tracker.html' %}
+<section class="panel narrow selection-panel">
+  <div class="eyebrow">{{ 'RAW REPORT' if lang == 'en' else 'التقرير الخام' }}</div>
+  <h1>{{ tr.select_sheet }}</h1>
+  <p class="muted">{{ 'More than one sheet contains raw patient-report headers. Choose the sheet to sample.' if lang == 'en' else 'توجد أكثر من ورقة تحتوي على بيانات تقرير المرضى. اختر الورقة المطلوب أخذ العينة منها.' }}</p>
+  <form method="post" action="/raw-audits/pending/{{ run.id }}/select-sheet" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% for sheet in run.sheets %}<label class="radio-card"><input type="radio" name="sheet_name" value="{{ sheet }}" required><span>{{ sheet }}</span></label>{% endfor %}
+    <button class="button primary" type="submit">{{ tr.continue }}</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,8 @@
+<nav class="workflow-tracker agreement-workflow" aria-label="{{ 'Agreement workflow' if lang == 'en' else 'مراحل الاتفاقيات' }}">
+  <ol>{% for en, ar in [('Upload', 'الرفع'), ('Review messages', 'مراجعة الرسائل'), ('Export', 'التصدير')] %}
+    <li data-workflow-step="{{ loop.index }}" class="{{ 'done' if loop.index < workflow_step else ('current' if loop.index == workflow_step else '') }}" {% if loop.index == workflow_step %}aria-current="step"{% endif %}>
+      <span class="step-number">{{ loop.index }}</span><span>{{ en if lang == 'en' else ar }}</span>
+      <span class="workflow-state">{{ ('Complete' if lang == 'en' else 'مكتمل') if loop.index < workflow_step else (('Current' if lang == 'en' else 'الحالي') if loop.index == workflow_step else ('Pending' if lang == 'en' else 'قادم')) }}</span>
+    </li>
+  {% endfor %}</ol>
+</nav>

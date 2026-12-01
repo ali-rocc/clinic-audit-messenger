@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block page_name %}{{ tr.upload }}{% endblock %}
+{% block title %}{{ tr.upload }} · {{ tr.app_name }}{% endblock %}
+{% block content %}
+{% set workflow_step = 1 %}{% include 'workflow_tracker.html' %}
+<section class="hero-grid dashboard-hero">
+  <div>
+    <div class="eyebrow">{{ 'WEEKLY AUDIT WORKSPACE' if lang == 'en' else 'مساحة التدقيق الأسبوعي' }}</div>
+    <h1>{{ 'Build, check and send one clean audit.' if lang == 'en' else 'أنشئ التدقيق وراجعه وجهّزه للإرسال.' }}</h1>
+    <p class="lede">{{ 'Start from the raw clinic report, or continue from a detailed audit workbook that is already checked.' if lang == 'en' else 'ابدأ من تقرير العيادة الخام، أو تابع من ملف تدقيق تفصيلي تمت مراجعته مسبقاً.' }}</p>
+  </div>
+  <div class="period-chip"><span class="period-icon">◎</span><div><small>{{ 'SECURE WORKFLOW' if lang == 'en' else 'مسار آمن' }}</small><strong>{{ '14-day resumable audits' if lang == 'en' else 'مسودات لمدة 14 يوماً' }}</strong></div></div>
+</section>
+
+<section class="entry-grid">
+  <article class="workflow-card raw-workflow">
+    <header><span class="workflow-icon">01</span><div><div class="eyebrow">{{ 'FULL WORKFLOW' if lang == 'en' else 'المسار الكامل' }}</div><h2>{{ 'Start from raw patient report' if lang == 'en' else 'ابدأ من تقرير المرضى الخام' }}</h2></div><span class="format-pill">XLS / XLSX</span></header>
+    <p>{{ 'We detect doctors and visits, select the random sample, then give you a focused checklist for every patient.' if lang == 'en' else 'نكتشف الأطباء والزيارات، ونختار العينة العشوائية، ثم نعرض قائمة تدقيق واضحة لكل مريض.' }}</p>
+    <form action="/raw-audits" method="post" enctype="multipart/form-data" class="workflow-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="compact-drop" for="raw_file"><span>↑</span><div><strong>{{ 'Choose raw report' if lang == 'en' else 'اختر التقرير الخام' }}</strong><small>.xls or .xlsx · 20 MB max</small></div><input id="raw_file" type="file" name="raw_file" accept=".xls,.xlsx" required><em id="raw-file-name"></em></label>
+      <div class="sampling-grid">
+        <label><span>{{ 'Sampling unit' if lang == 'en' else 'طريقة أخذ العينة' }}</span><select name="sampling_unit"><option value="doctor_day">{{ 'Per doctor / day' if lang == 'en' else 'لكل طبيب / يوم' }}</option><option value="doctor_period">{{ 'Per doctor / whole period' if lang == 'en' else 'لكل طبيب / كامل الفترة' }}</option></select></label>
+        <label><span>{{ 'Patients per group' if lang == 'en' else 'عدد المرضى لكل مجموعة' }}</span><input type="number" name="sample_size" value="2" min="1" max="10" required></label>
+      </div>
+      <button class="button primary large full-button" type="submit">{{ 'Create random sample' if lang == 'en' else 'إنشاء العينة العشوائية' }} <span>→</span></button>
+    </form>
+  </article>
+
+  <article class="workflow-card prepared-workflow">
+    <header><span class="workflow-icon secondary-icon">02</span><div><div class="eyebrow">{{ 'MESSAGES ONLY' if lang == 'en' else 'الرسائل فقط' }}</div><h2>{{ 'Use a prepared audit' if lang == 'en' else 'استخدم تدقيقاً جاهزاً' }}</h2></div><span class="format-pill blue-pill">XLSX</span></header>
+    <p>{{ 'Already completed the patient checks? Upload the detailed workbook and go directly to doctor message review.' if lang == 'en' else 'هل أكملت فحص المرضى؟ ارفع ملف المتابعة التفصيلي وانتقل مباشرة إلى مراجعة رسائل الأطباء.' }}</p>
+    <form action="/runs" method="post" enctype="multipart/form-data" class="workflow-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="compact-drop" for="audit_file"><span>↑</span><div><strong>{{ tr.choose_file }}</strong><small>.xlsx · 20 MB max</small></div><input id="audit_file" type="file" name="audit_file" accept=".xlsx" required><em id="file-name"></em></label>
+      <div class="prepared-note"><span>✓</span><div><strong>{{ 'Validated before processing' if lang == 'en' else 'يتم التحقق قبل المعالجة' }}</strong><small>{{ tr.privacy }}</small></div></div>
+      <button class="button ghost large full-button" type="submit">{{ tr.process }} <span>→</span></button>
+    </form>
+  </article>
+</section>
+
+{% if issues %}<section class="panel issue-panel"><div class="section-heading"><div><div class="eyebrow">VALIDATION</div><h2>{{ 'Rows that need attention' if lang == 'en' else 'صفوف تحتاج إلى مراجعة' }}</h2></div></div><div class="issue-list">{% for issue in issues %}<div><code>{{ issue.sheet }}{% if issue.column %} · {{ issue.column }}{% endif %}</code><span>{{ issue.message }}</span></div>{% endfor %}</div></section>{% endif %}
+
+{% if drafts %}
+<section class="draft-section">
+  <div class="section-heading"><div><div class="eyebrow">{{ 'RESUMABLE' if lang == 'en' else 'قابل للاستكمال' }}</div><h2>{{ 'Saved audit drafts' if lang == 'en' else 'مسودات التدقيق المحفوظة' }}</h2></div><span class="pill neutral">{{ drafts|length }}</span></div>
+  <div class="draft-grid">{% for draft in drafts %}<a href="/raw-audits/{{ draft.id }}" class="draft-card"><div class="draft-card-top"><span class="status-orb {{ 'complete' if draft.status == 'finalized' else '' }}"></span><strong>{{ draft.period_start }} — {{ draft.period_end }}</strong><span class="pill {{ 'ready' if draft.status == 'finalized' else 'warning' }}">{% if lang == 'en' %}{{ ('Corrections open' if draft.can_edit else 'Closed') if draft.status == 'finalized' else 'In progress' }}{% else %}{{ ('التصحيحات متاحة' if draft.can_edit else 'مغلق') if draft.status == 'finalized' else 'قيد التنفيذ' }}{% endif %}</span></div><div class="progress-track"><span style="width:{{ draft.percent_complete }}%"></span></div><small>{{ draft.completed_count }} / {{ draft.selected_count }} {{ 'patients checked' if lang == 'en' else 'مريضاً تمت مراجعته' }} · {{ draft.percent_complete }}% · {{ draft.selected_count - draft.completed_count }} {{ 'remaining' if lang == 'en' else 'متبقٍ' }}</small>{% include 'export_status.html' %}</a>{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if history %}
+<section class="draft-section closed-history">
+  <div class="section-heading"><div><div class="eyebrow">{{ 'DE-IDENTIFIED HISTORY' if lang == 'en' else 'السجل غير المعرّف' }}</div><h2>{{ 'Closed correction windows' if lang == 'en' else 'فترات التصحيح المنتهية' }}</h2></div><span class="pill neutral">{{ history|length }}</span></div>
+  <div class="draft-grid">{% for audit in history %}<article class="draft-card closed-draft"><div class="draft-card-top"><span class="status-orb complete"></span><strong>{{ audit.period_start }} — {{ audit.period_end }}</strong><span class="pill neutral">{{ 'Closed' if lang == 'en' else 'مغلق' }}</span></div><small>{{ audit.selected_count }} {{ 'sampled patients' if lang == 'en' else 'عينة مريض' }} · {{ 'patient details purged' if lang == 'en' else 'تم حذف تفاصيل المرضى' }}{% if user.role == 'admin' and audit.owner_name %} · {{ audit.owner_name }}{% endif %}</small></article>{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="workflow-steps">
+  <article><span>1</span><div><strong>{{ 'Import safely' if lang == 'en' else 'استيراد آمن' }}</strong><small>{{ 'No macros or workbook code is executed.' if lang == 'en' else 'لا يتم تشغيل وحدات ماكرو أو أي كود داخل الملف.' }}</small></div></article>
+  <article><span>2</span><div><strong>{{ 'Check the sample' if lang == 'en' else 'مراجعة العينة' }}</strong><small>{{ 'Three clear results for every selected patient.' if lang == 'en' else 'ثلاث نتائج واضحة لكل مريض تم اختياره.' }}</small></div></article>
+  <article><span>3</span><div><strong>{{ 'Export both files' if lang == 'en' else 'تصدير الملفين' }}</strong><small>{{ 'Detailed audit plus the WAPlusSender workbook.' if lang == 'en' else 'ملف التدقيق التفصيلي وملف WAPlusSender.' }}</small></div></article>
+</section>
+{% endblock %}

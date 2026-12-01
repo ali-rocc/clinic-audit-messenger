@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ tr.login }} · {{ tr.app_name }}{% endblock %}
+{% block content_class %}auth-layout{% endblock %}
+{% block alerts %}{% endblock %}
+{% block content %}
+<aside class="auth-art">
+  <div>
+    <div class="auth-kicker"><span></span> CLINICAL OPERATIONS</div>
+    <h1>Turn weekly audits into<br><em>clear action.</em></h1>
+    <p>Upload one workbook. Review every doctor message. Export a clean WAPlus file—with unmatched contacts kept safely out.</p>
+  </div>
+  <div class="message-preview">
+    <header><div class="preview-avatar">AH</div><div><strong>Dr. Demo 01</strong><small>Weekly audit message</small></div><span>Ready</span></header>
+    <div class="preview-body"><b>Weekly Random Sample Review</b><p>Progress notes and signatures checked across all sampled files.</p><div class="preview-line"><i></i><span></span></div><div class="preview-line short"><i></i><span></span></div></div>
+  </div>
+  <div class="trust-row"><span>✓ Exact doctor matching</span><span>✓ No patient history stored</span></div>
+</aside>
+<section class="auth-card">
+  <div class="auth-card-head"><span class="mini-shield">✓</span><div><div class="eyebrow">SECURE OFFICE ACCESS</div><h2>{{ tr.login }}</h2></div></div>
+  <p class="muted">Use your clinic account to continue to the weekly audit workspace.</p>
+  {% if error %}<div class="alert error login-error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="/login" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label><span>{{ tr.username }}</span><div class="input-wrap"><i>○</i><input name="username" autocomplete="username" required autofocus placeholder="admin"></div></label>
+    <label><span>{{ tr.password }}</span><div class="input-wrap"><i>◇</i><input type="password" name="password" autocomplete="current-password" required placeholder="••••••••••"></div></label>
+    <button class="button primary auth-submit" type="submit">{{ tr.login }} <span>→</span></button>
+  </form>
+  <div class="login-foot"><span class="live-dot"></span>{{ 'Available on the private office network' if lang == 'en' else 'متاح على شبكة المكتب الخاصة' }}</div>
+</section>
+{% endblock %}

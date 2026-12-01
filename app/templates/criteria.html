@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Audit checklist' if lang == 'en' else 'قائمة التدقيق' }}{% endblock %}
+{% block page_name %}{{ 'Audit checklist' if lang == 'en' else 'قائمة التدقيق' }}{% endblock %}
+{% block content %}
+<section class="page-heading criteria-heading"><div><div class="eyebrow">{{ 'ADMINISTRATION' if lang == 'en' else 'الإدارة' }}</div><h1>{{ 'Audit checklist' if lang == 'en' else 'قائمة التدقيق' }}</h1><p class="muted">{{ 'Configure the columns medical staff check in every new audit.' if lang == 'en' else 'إعداد الأعمدة التي يراجعها الفريق الطبي في كل تدقيق جديد.' }}</p></div><button class="button primary" type="button" id="show-new-criterion">＋ {{ 'Add checklist item' if lang == 'en' else 'إضافة بند' }}</button></section>
+
+<section class="criteria-intro"><div><span>1</span><p><strong>{{ 'One checklist, everywhere' if lang == 'en' else 'قائمة واحدة في كل مكان' }}</strong><small>{{ 'New items become grid columns, Excel measures and WhatsApp sections.' if lang == 'en' else 'تظهر البنود الجديدة في الجدول وExcel ورسائل واتساب.' }}</small></p></div><div><span>2</span><p><strong>{{ 'Safe snapshots' if lang == 'en' else 'نسخ ثابتة آمنة' }}</strong><small>{{ 'Existing audits never change when this list is edited.' if lang == 'en' else 'لن تتغير التدقيقات الحالية عند تعديل هذه القائمة.' }}</small></p></div><div><span>3</span><p><strong>{{ 'Exact imports' if lang == 'en' else 'استيراد دقيق' }}</strong><small>{{ 'Aliases match prepared workbook headers without fuzzy guessing.' if lang == 'en' else 'تطابق الأسماء البديلة عناوين الملفات دون تخمين.' }}</small></p></div></section>
+
+<section class="new-criterion panel" id="new-criterion-panel" hidden>
+  <div class="criteria-form-head"><div><span>＋</span><h2>{{ 'New checklist item' if lang == 'en' else 'بند تدقيق جديد' }}</h2></div><button type="button" id="hide-new-criterion">×</button></div>
+  <form method="post" action="/admin/audit-criteria" class="criterion-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="criterion-labels"><label>English label<input name="label_en" maxlength="100" required placeholder="e.g. Allergy documentation"></label><label>العنوان العربي<input name="label_ar" maxlength="100" dir="rtl" required placeholder="مثال: توثيق الحساسية"></label></div>
+    <label>{{ 'Excel header aliases — one per line' if lang == 'en' else 'أسماء عناوين Excel البديلة — اسم في كل سطر' }}<textarea name="aliases" rows="3" placeholder="Allergy documentation&#10;توثيق الحساسية"></textarea></label>
+    <div class="criterion-messages"><label><span class="message-dot yes"></span>{{ 'Completed message' if lang == 'en' else 'رسالة المكتمل' }}<textarea name="message_complete" rows="3" required placeholder="✅ *Allergy Documentation:* Completed in all sampled files."></textarea></label><label><span class="message-dot no"></span>{{ 'Missing message' if lang == 'en' else 'رسالة المفقود' }}<textarea name="message_missing" rows="3" required placeholder="❌ *Allergy Documentation:* Missing in the following files:"></textarea></label><label><span class="message-dot na"></span>{{ 'N/A message' if lang == 'en' else 'رسالة غير المنطبق' }}<textarea name="message_na" rows="3" required placeholder="➖ *Allergy Documentation:* Not applicable this week."></textarea></label></div>
+    <div class="criterion-form-actions"><label class="checkbox-field"><input type="checkbox" name="active" checked><span>{{ 'Active in new audits' if lang == 'en' else 'نشط في التدقيقات الجديدة' }}</span></label><button class="button primary" type="submit">{{ 'Create item' if lang == 'en' else 'إنشاء البند' }}</button></div>
+  </form>
+</section>
+
+<section class="criteria-list">
+{% for criterion in criteria %}
+  <article class="criterion-card {{ '' if criterion.active else 'inactive' }}">
+    <div class="criterion-order"><strong>{{ '%02d'|format(loop.index) }}</strong><form method="post" action="/admin/audit-criteria/{{ criterion.id }}/move"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="direction" value="up"><button type="submit" {% if loop.first %}disabled{% endif %}>↑</button></form><form method="post" action="/admin/audit-criteria/{{ criterion.id }}/move"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="direction" value="down"><button type="submit" {% if loop.last %}disabled{% endif %}>↓</button></form></div>
+    <details class="criterion-details">
+      <summary><div class="criterion-title"><span class="criterion-icon">☑</span><div><h2>{{ criterion.label_en }}</h2><p dir="rtl">{{ criterion.label_ar }}</p></div></div><div class="criterion-meta"><span class="pill {{ 'ready' if criterion.active else '' }}">{{ 'Active' if criterion.active and lang == 'en' else ('نشط' if criterion.active else ('Inactive' if lang == 'en' else 'غير نشط')) }}</span><small>{{ criterion.aliases|length }} {{ 'aliases' if lang == 'en' else 'أسماء بديلة' }}</small><b>{{ 'Edit' if lang == 'en' else 'تعديل' }} ↓</b></div></summary>
+      <form method="post" action="/admin/audit-criteria/{{ criterion.id }}" class="criterion-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="criterion-labels"><label>English label<input name="label_en" maxlength="100" value="{{ criterion.label_en }}" required></label><label>العنوان العربي<input name="label_ar" maxlength="100" dir="rtl" value="{{ criterion.label_ar }}" required></label></div>
+        <label>{{ 'Excel header aliases — one per line' if lang == 'en' else 'أسماء عناوين Excel البديلة — اسم في كل سطر' }}<textarea name="aliases" rows="3">{{ criterion.aliases|join('\n') }}</textarea></label>
+<div class="criterion-messages"><label><span class="message-dot yes"></span>{{ 'Completed message' if lang == 'en' else 'رسالة المكتمل' }}<textarea name="message_complete" rows="3" required>{{ criterion.message_complete }}</textarea></label><label><span class="message-dot no"></span>{{ 'Missing message' if lang == 'en' else 'رسالة المفقود' }}<textarea name="message_missing" rows="3" required>{{ criterion.message_missing }}</textarea></label><label><span class="message-dot na"></span>{{ 'N/A message' if lang == 'en' else 'رسالة غير المنطبق' }}<textarea name="message_na" rows="3" required>{{ criterion.message_na }}</textarea></label></div>
+        <div class="criterion-form-actions"><label class="checkbox-field"><input type="checkbox" name="active" {% if criterion.active %}checked{% endif %}><span>{{ 'Active in new audits' if lang == 'en' else 'نشط في التدقيقات الجديدة' }}</span></label><div><button class="button primary" type="submit">{{ tr.save }}</button></div></div>
+      </form>
+      <form method="post" action="/admin/audit-criteria/{{ criterion.id }}/delete" class="criterion-delete" onsubmit="return confirm('{{ 'Delete this unused checklist item?' if lang == 'en' else 'حذف بند التدقيق غير المستخدم؟' }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" {% if criterion.used_count %}disabled title="Used items can only be deactivated"{% endif %}>{{ 'Delete unused item' if lang == 'en' else 'حذف البند غير المستخدم' }}</button>{% if criterion.used_count %}<small>{{ 'Used in an audit; deactivate it instead.' if lang == 'en' else 'استُخدم في تدقيق؛ قم بإلغاء تنشيطه بدلاً من ذلك.' }}</small>{% endif %}</form>
+    </details>
+  </article>
+{% else %}<div class="empty-state">{{ 'No checklist items. Add one before starting a raw audit.' if lang == 'en' else 'لا توجد بنود. أضف بنداً قبل بدء التدقيق.' }}</div>{% endfor %}
+</section>
+{% endblock %}

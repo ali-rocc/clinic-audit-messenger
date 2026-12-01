@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ tr.users }}{% endblock %}
+{% block content %}
+<section class="page-heading"><div class="eyebrow">ADMINISTRATION</div><h1>{{ tr.users }}</h1><p class="muted">Operators prepare exports. Administrators also manage configuration and accounts.</p></section>
+<div class="admin-split">
+  <section class="panel">
+    <h2>{{ tr.create_user }}</h2>
+    <form method="post" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>{{ tr.username }}<input name="username" required></label>
+      <label>{{ tr.display_name }}<input name="display_name" required></label>
+      <label>{{ tr.role }}<select name="role"><option value="operator">Operator</option><option value="admin">Administrator</option></select></label>
+      <label>Temporary password<input type="password" name="password" minlength="10" required></label>
+      <button class="button primary" type="submit">{{ tr.create_user }}</button>
+    </form>
+  </section>
+  <section class="table-panel">
+    <table>
+      <thead><tr><th>{{ tr.username }}</th><th>{{ tr.role }}</th><th>{{ tr.status }}</th><th>{{ tr.actions }}</th></tr></thead>
+      <tbody>
+      {% for account in users %}
+      <tr><td><strong>{{ account.display_name }}</strong><small>{{ account.username }}</small></td><td>{{ account.role }}</td><td><span class="pill {{ 'ready' if account.active else 'neutral' }}">{{ 'Active' if account.active else 'Inactive' }}</span>{% if account.must_change_password %}<small>Must change password</small>{% endif %}</td><td class="action-stack">
+        <form method="post" action="/admin/users/{{ account.id }}/toggle"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button ghost small" type="submit">{{ 'Disable' if account.active else 'Enable' }}</button></form>
+        <form method="post" action="/admin/users/{{ account.id }}/reset" class="reset-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="password" name="password" minlength="10" placeholder="Temporary password" required><button class="button secondary small" type="submit">{{ tr.reset_password }}</button></form>
+      </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}
+

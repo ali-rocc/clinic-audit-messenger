@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Review agreement messages' if lang == 'en' else 'مراجعة رسائل الاتفاقيات' }}{% endblock %}
+{% block page_name %}{{ 'Agreements' if lang == 'en' else 'الاتفاقيات' }}{% endblock %}
+{% block content %}
+{% set workflow_step = 3 if run.can_export else 2 %}{% include 'agreement_workflow.html' %}
+<section class="review-header">
+  <div><div class="eyebrow">{{ run.start_date }}</div><h1>{{ 'Review agreement messages' if lang == 'en' else 'مراجعة رسائل الاتفاقيات' }}</h1><p class="muted">{{ run.filename }} · {{ run.sheet }}</p></div>
+  <form id="export-form" method="post" action="/runs/{{ run.id }}/export">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="button primary large" type="submit" {% if not run.can_export %}disabled{% endif %}>{{ 'Export WhatsApp messages' if lang == 'en' else 'تصدير رسائل واتساب' }} ↓</button>
+  </form>
+</section>
+<div class="review-progress" role="status" aria-live="polite"><strong><span id="reviewed-count">{{ run.reviewed_count }}</span> / {{ run.ready|length }}</strong> {{ 'messages reviewed' if lang == 'en' else 'رسائل تمت مراجعتها' }} · {{ run.unresolved|length }} {{ 'recipients excluded' if lang == 'en' else 'جهات مستبعدة' }}</div>
+<div id="export-result" role="status" aria-live="polite" hidden></div>
+<p class="muted">{{ 'Download doctor Excel files before exporting WhatsApp messages. The WhatsApp export discards this temporary session; it does not send messages.' if lang == 'en' else 'نزّل ملفات Excel للأطباء قبل تصدير رسائل واتساب. تصدير رسائل واتساب يحذف هذه الجلسة المؤقتة ولا يرسل الرسائل.' }}</p>
+<a class="button secondary" id="return-to-audit" href="/agreements">{{ 'New agreement upload' if lang == 'en' else 'رفع اتفاقيات جديدة' }}</a>
+<form class="inline-form" method="post" action="/agreements/{{ run.id }}/cancel"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button ghost" type="submit">{{ 'Cancel and discard' if lang == 'en' else 'إلغاء وحذف' }}</button></form>
+<section class="metric-grid">
+  <article><small>{{ 'Positive-balance entries' if lang == 'en' else 'صفوف الأرصدة الموجبة' }}</small><strong>{{ run.row_count }}</strong></article>
+  <article><small>{{ 'Nonpositive balances excluded' if lang == 'en' else 'الأرصدة غير الموجبة المستبعدة' }}</small><strong>{{ run.excluded_count }}</strong></article>
+  <article class="good"><small>{{ 'Messages included' if lang == 'en' else 'الرسائل المدرجة' }}</small><strong>{{ run.ready|length }}</strong></article>
+  <article class="warn"><small>{{ 'Messages excluded' if lang == 'en' else 'الرسائل المستبعدة' }}</small><strong>{{ run.unresolved|length }}</strong></article>
+</section>
+{% if run.agreement_groups %}
+<section class="panel" id="agreement-doctor-exports">
+  <div class="section-heading">
+    <h2>{{ 'Doctor Excel files' if lang == 'en' else 'ملفات Excel للأطباء' }}</h2>
+    <a class="button primary" href="/agreements/{{ run.id }}/doctors/export">{{ 'Download all doctors (ZIP)' if lang == 'en' else 'تنزيل جميع الأطباء (ZIP)' }} ↓</a>
+  </div>
+  <p>{{ 'One file per doctor, including doctors without a WhatsApp number. Each file contains the four required columns plus blank Under Treatment, Deactivate, Other, and Call Center columns.' if lang == 'en' else 'ملف لكل طبيب، بما في ذلك الأطباء بدون رقم واتساب. يحتوي كل ملف على الأعمدة الأربعة المطلوبة وأعمدة فارغة Under Treatment وDeactivate وOther وCall Center.' }}</p>
+  <p class="muted">{{ 'Excel downloads are available immediately and keep this session open for more downloads.' if lang == 'en' else 'تنزيل ملفات Excel متاح مباشرة وتبقى الجلسة مفتوحة لتنزيل ملفات أخرى.' }}</p>
+  <div class="agreement-doctor-downloads">
+    {% for group in run.agreement_groups %}
+    <article>
+      <div><strong>{{ group.display_name }}</strong><small>{{ group.rows|length }} {{ 'agreement entries' if lang == 'en' else 'صفوف اتفاقيات' }}</small></div>
+      <a class="button secondary small" href="/agreements/{{ run.id }}/doctors/export?doctor_index={{ loop.index0 }}" aria-label="{{ ('Download Excel for ' if lang == 'en' else 'تنزيل Excel للطبيب ') ~ group.display_name }}">{{ 'Download Excel' if lang == 'en' else 'تنزيل Excel' }} ↓</a>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% if run.warnings %}<div class="alert warning">{% for warning in run.warnings %}<div>{{ warning }}</div>{% endfor %}</div>{% endif %}
+{% if run.unresolved %}<section class="panel unresolved-panel">
+  <h2>{{ 'Excluded from WhatsApp export' if lang == 'en' else 'مستبعدة من تصدير واتساب' }}</h2>
+  <p>{{ 'Doctor Excel files remain available above. For WhatsApp messages, correct contact issues in the directory or upload a smaller report for messages over 20,000 characters.' if lang == 'en' else 'ملفات Excel للأطباء متاحة أعلاه. لرسائل واتساب، صحح مشكلات جهات الاتصال في الدليل أو ارفع تقريراً أصغر للرسائل التي تتجاوز 20,000 حرف.' }}</p>
+  {% if user.role == 'admin' %}<a class="button secondary small" href="/admin/doctors">{{ tr.doctors }}</a>{% endif %}
+  <div class="unresolved-grid">{% for item in run.unresolved %}<article><div><strong>{{ item.source_name }}</strong><small>{{ tr[item.status] if item.status in tr else item.reason }}</small><em>{{ item.row_count }} {{ 'entries excluded' if lang == 'en' else 'صفوف مستبعدة' }}</em></div></article>{% endfor %}</div>
+</section>{% endif %}
+<section class="message-list" data-run-id="{{ run.id }}" data-review-step="2" data-export-step="3">
+  <div class="section-heading"><h2>{{ 'Messages to export' if lang == 'en' else 'رسائل التصدير' }}</h2><span id="save-state" class="save-state">{{ 'Held in memory' if lang == 'en' else 'محفوظة مؤقتاً في الذاكرة' }}</span></div>
+  {% for item in run.ready %}
+  <article class="message-card">
+    <header><div><h3>{{ item.doctor.salutation if item.doctor else item.source_name }}</h3><p>{{ item.doctor.phone if item.doctor else ('Blank WhatsApp number' if lang == 'en' else 'بدون رقم واتساب') }} · {{ item.row_count }} {{ 'agreement entries' if lang == 'en' else 'صفوف اتفاقيات' }}</p></div><span class="pill {{ 'ready' if item.doctor else 'warning' }}">{{ tr.ready if item.doctor else ('Included without a number' if lang == 'en' else 'مدرجة بدون رقم') }}</span></header>
+    <textarea class="message-editor" data-doctor-id="{{ item.recipient_key }}" data-version="{{ item.version }}" aria-label="{{ ('Message for ' if lang == 'en' else 'رسالة إلى ') ~ (item.doctor.salutation if item.doctor else item.source_name) }}" spellcheck="false" dir="ltr">{{ item.message }}</textarea>
+    <label class="message-review-label"><input type="checkbox" class="message-reviewed" {% if item.reviewed %}checked{% endif %}>{{ 'Reviewed' if lang == 'en' else 'تمت المراجعة' }} <span class="muted">{{ 'Editing this message requires another review.' if lang == 'en' else 'يتطلب تعديل الرسالة مراجعتها مجدداً.' }}</span></label>
+  </article>
+  {% endfor %}
+</section>
+{% if not run.ready %}<div class="empty-state">{{ 'No exportable messages. Check the remaining balances and doctor contacts.' if lang == 'en' else 'لا توجد رسائل قابلة للتصدير. تحقق من الأرصدة المتبقية وجهات الاتصال.' }}</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ tr.edit if doctor else tr.add_doctor }}{% endblock %}
+{% block content %}
+<section class="panel form-panel">
+  <div class="eyebrow">DIRECTORY RECORD</div>
+  <h1>{{ tr.edit if doctor else tr.add_doctor }}</h1>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="wide">{{ tr.canonical_ar }}<input name="canonical_ar" dir="rtl" value="{{ doctor.canonical_ar if doctor else '' }}" required></label>
+    <label>{{ tr.first_name }}<input name="first_name" dir="ltr" value="{{ doctor.first_name if doctor else '' }}" required></label>
+    <label>{{ tr.last_name }}<input name="last_name" dir="ltr" value="{{ doctor.last_name if doctor else '' }}" required></label>
+    <label>{{ tr.salutation }}<input name="salutation" dir="ltr" value="{{ doctor.salutation if doctor else '' }}" required></label>
+    <label>{{ tr.phone }}<input name="phone" dir="ltr" placeholder="+966 5X XXX XXXX" value="{{ doctor.phone if doctor and doctor.phone else '' }}"></label>
+    <label>{{ tr.export_order }}<input type="number" min="1" name="export_order" value="{{ doctor.export_order if doctor else 999 }}" required></label>
+    <label class="checkbox-field"><input type="checkbox" name="active" {% if not doctor or doctor.active %}checked{% endif %}><span>{{ tr.active }}</span></label>
+    <label class="wide">{{ tr.aliases }}<textarea name="aliases" dir="rtl" rows="7">{{ doctor.aliases|join('\n') if doctor and doctor.aliases else '' }}</textarea></label>
+    <div class="form-actions wide"><a class="button ghost" href="/admin/doctors">{{ tr.cancel }}</a><button class="button primary" type="submit">{{ tr.save }}</button></div>
+  </form>
+</section>
+{% endblock %}
+

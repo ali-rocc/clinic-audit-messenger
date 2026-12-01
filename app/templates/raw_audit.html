@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Patient audit' if lang == 'en' else 'تدقيق المرضى' }} · {{ tr.app_name }}{% endblock %}
+{% block page_name %}{{ 'Audit worksheet' if lang == 'en' else 'ورقة التدقيق' }}{% endblock %}
+{% block content_class %}audit-workspace{% endblock %}
+{% block content %}
+{% set workflow_step = 5 if draft.export_state == 'exported' else (3 if draft.status == 'finalized' else 2) %}{% include 'workflow_tracker.html' %}
+{% set progress = progress_summary(draft.payload) %}
+{% set first_checks = first_check_summary(draft.payload) %}
+<section class="sheet-header">
+  <div>
+    <div class="eyebrow">{{ 'AUDIT WORKSHEET' if lang == 'en' else 'ورقة عمل التدقيق' }}</div>
+    <h1>{{ 'Review selected files' if lang == 'en' else 'مراجعة الملفات المختارة' }}</h1>
+    <p>{{ draft.payload.source_filename }} <span>•</span> {{ draft.payload.sheet }}{% if user.role == 'admin' %} <span>•</span> {{ owner_name }}{% endif %}</p>
+  </div>
+  <div class="audit-actions">
+    {% if draft.status == 'finalized' %}
+    <a class="button secondary" href="/raw-audits/{{ draft.id }}/workbook">{{ 'Download workbook' if lang == 'en' else 'تنزيل ملف Excel' }} ↓</a>
+    <form method="post" action="/raw-audits/{{ draft.id }}/continue"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button primary" type="submit">{{ 'Continue to messages' if lang == 'en' else 'متابعة إلى الرسائل' }} →</button></form>
+    {% else %}
+    <form id="finalize-audit" method="post" action="/raw-audits/{{ draft.id }}/finalize"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button primary" type="submit" {% if not draft.selected_count or draft.completed_count != draft.selected_count or (first_checks.enabled and first_checks.confirmed != first_checks.total) %}disabled{% endif %}>{{ 'Finalize audit' if lang == 'en' else 'إنهاء التدقيق' }} →</button></form>
+    {% endif %}
+  </div>
+</section>
+
+<section class="sheet-summary">
+  <div><small>{{ tr.period }}</small><strong>{{ draft.period_start }} — {{ draft.period_end }}</strong></div>
+  <div><small>{{ 'Source' if lang == 'en' else 'المصدر' }}</small><strong>{{ draft.payload.source_row_count }} {{ 'rows' if lang == 'en' else 'صف' }} · {{ draft.payload.candidate_count }} {{ 'eligible' if lang == 'en' else 'مؤهل' }} · {{ groups|length }} {{ 'doctors' if lang == 'en' else 'طبيب' }}</strong></div>
+  <div><small>{{ 'Selected patients' if lang == 'en' else 'المرضى المختارون' }}</small><strong>{{ draft.selected_count }}</strong></div>
+  <div><small>{{ 'Checklist items' if lang == 'en' else 'بنود التدقيق' }}</small><strong>{{ criteria|length }}</strong></div>
+  <div class="summary-progress"><small>{{ 'Completed rows' if lang == 'en' else 'الصفوف المكتملة' }}</small><strong><span id="completed-count">{{ draft.completed_count }}</span> / {{ draft.selected_count }}</strong><div class="progress-track"><span id="audit-progress" style="width:{{ draft.percent_complete }}%"></span></div></div>
+  <div class="sheet-save-indicator" id="grid-save-state"><span></span><div><small>{{ 'AUTOSAVE' if lang == 'en' else 'الحفظ التلقائي' }}</small><strong>{{ 'All changes saved' if lang == 'en' else 'تم حفظ التغييرات' }}</strong></div></div>
+</section>
+
+<section class="completion-tracker" aria-label="{{ 'Audit progress' if lang == 'en' else 'تقدم التدقيق' }}">
+  <div class="completion-totals" role="status" aria-live="polite">
+    <strong><span id="completion-percent">{{ progress.percent }}</span>% {{ 'complete' if lang == 'en' else 'مكتمل' }}</strong>
+    <span><b id="remaining-count">{{ progress.remaining }}</b> {{ 'patients remaining' if lang == 'en' else 'مريض متبقٍ' }}</span>
+    <span><b id="completed-doctors">{{ progress.completed_doctors }} / {{ progress.total_doctors }}</b> {{ 'doctors complete' if lang == 'en' else 'أطباء مكتملون' }}</span>
+  </div>
+  <progress id="completion-bar" value="{{ progress.completed }}" max="{{ progress.selected or 1 }}" aria-label="{{ 'Completed patients' if lang == 'en' else 'المرضى المكتملون' }}"></progress>
+  <details class="doctor-progress"><summary>{{ 'Progress by doctor' if lang == 'en' else 'التقدم حسب الطبيب' }}</summary>
+    <div class="doctor-progress-list">{% for doctor in progress.doctors %}
+      <button type="button" class="doctor-progress-item" data-progress-doctor="{{ doctor.doctor }}">
+        <strong>{{ doctor.doctor }}</strong><span class="doctor-progress-count">{{ doctor.completed }} / {{ doctor.selected }} · {{ doctor.percent }}%</span>
+        <progress value="{{ doctor.completed }}" max="{{ doctor.selected }}" aria-label="{{ doctor.doctor }}"></progress>
+      </button>
+    {% endfor %}</div>
+  </details>
+  {% include 'export_status.html' %}
+</section>
+<script id="initial-progress" type="application/json">{{ progress|tojson }}</script>
+<script id="initial-first-checks" type="application/json">{{ first_checks|tojson }}</script>
+{% if first_checks.enabled %}
+<div class="first-check-banner" role="status"><strong>{{ 'First checks confirmed' if lang == 'en' else 'الفحوص الأولى المؤكدة' }}: <span id="first-check-count">{{ first_checks.confirmed }} / {{ first_checks.total }}</span></strong><span>{{ 'Confirm each patient before following up. Later completion will not improve the first-check grade.' if lang == 'en' else 'أكد الفحص الأول لكل مريض قبل المتابعة. الإكمال لاحقاً لا يرفع درجة الفحص الأول.' }}</span></div>
+{% if draft.can_edit and draft.status == 'in_progress' %}
+<div class="first-check-banner">
+  <label class="checkbox-field"><input id="auto-confirm-first-check" type="checkbox" {% if first_checks.auto_confirm %}checked{% endif %}>{{ 'Auto-confirm first check' if lang == 'en' else 'تأكيد الفحص الأول تلقائياً' }}</label>
+  <span>{{ 'Confirms each row when all answers are saved, including rows already complete. Turning this off keeps existing first checks.' if lang == 'en' else 'يؤكد كل صف عند حفظ جميع الإجابات، بما في ذلك الصفوف المكتملة مسبقاً. إيقافه يحافظ على الفحوص الأولى المؤكدة.' }}</span>
+  <span id="auto-first-check-feedback" role="status" aria-live="polite"></span>
+</div>
+{% endif %}
+{% else %}<div class="first-check-banner">{{ 'Legacy audit: first-check readiness was not recorded. Existing completion scores remain available.' if lang == 'en' else 'تدقيق سابق: لم تُسجل جاهزية الفحص الأول. تظل درجات الإكمال السابقة متاحة.' }}</div>{% endif %}
+
+{% if draft.payload.warnings %}<details class="sheet-notice"><summary>{{ draft.payload.warnings|length }} {{ 'import warnings' if lang == 'en' else 'تنبيهات استيراد' }}</summary><div>{% for warning in draft.payload.warnings %}<p>{{ warning }}</p>{% endfor %}</div></details>{% endif %}
+{% if draft.payload.issues %}<details class="sheet-notice"><summary>{{ draft.payload.issues|length }} {{ 'raw rows excluded' if lang == 'en' else 'صفوف خام مستبعدة' }}</summary><div>{% for issue in draft.payload.issues %}<p><code>{{ issue.sheet }}{% if issue.column %} · {{ issue.column }}{% endif %}</code> {{ issue.message }}</p>{% endfor %}</div></details>{% endif %}
+{% if draft.status == 'finalized' %}<div class="finalized-banner {{ 'corrections-open' if draft.can_edit else '' }}"><span>✓</span><div><strong>{{ ('Finalized — corrections open' if draft.can_edit else 'Correction window closed') if lang == 'en' else ('تم الإنهاء — التصحيحات متاحة' if draft.can_edit else 'انتهت فترة التصحيح') }}</strong><small>{% if draft.can_edit %}{{ 'Verified corrections can be entered until' if lang == 'en' else 'يمكن إدخال التصحيحات المتحقق منها حتى' }} {{ format_riyadh(draft.correction_deadline) }} (Riyadh).{% else %}{{ 'Patient-level details are no longer available.' if lang == 'en' else 'لم تعد تفاصيل المرضى متاحة.' }}{% endif %}</small></div></div>{% endif %}
+
+<section class="worksheet-shell" id="audit-grid" data-draft-id="{{ draft.id }}" data-version="{{ draft.revision }}" data-selected="{{ draft.selected_count }}" data-finalized="{{ 1 if draft.status == 'finalized' else 0 }}" data-editable="{{ 1 if draft.can_edit else 0 }}" data-first-check-required="{{ 1 if first_checks.enabled else 0 }}" data-confirmed="{{ first_checks.confirmed }}">
+  <div class="worksheet-toolbar">
+    <div class="filter-group">
+      <label><span>{{ 'Checklist item' if lang == 'en' else 'بند التدقيق' }}</span><select id="filter-criterion"><option value="">{{ 'Any checklist item' if lang == 'en' else 'أي بند تدقيق' }}</option>{% for criterion in criteria %}<option value="{{ criterion.id }}">{{ criterion.label_en if lang == 'en' else criterion.label_ar }}</option>{% endfor %}</select></label>
+      <label><span>{{ 'Answer' if lang == 'en' else 'الإجابة' }}</span><select id="filter-answer"><option value="">{{ 'All answers' if lang == 'en' else 'كل الإجابات' }}</option><option value="yes">{{ 'Yes' if lang == 'en' else 'نعم' }}</option><option value="no">{{ 'No' if lang == 'en' else 'لا' }}</option><option value="na">N/A</option><option value="unanswered">{{ 'Unanswered' if lang == 'en' else 'بدون إجابة' }}</option></select></label>
+      <label><span>{{ 'Doctor' if lang == 'en' else 'الطبيب' }}</span><select id="filter-doctor"><option value="">{{ 'All doctors' if lang == 'en' else 'كل الأطباء' }}</option>{% for group in groups %}<option value="{{ group.doctor }}">{{ group.doctor }}</option>{% endfor %}</select></label>
+      <label><span>{{ 'Date' if lang == 'en' else 'التاريخ' }}</span><input type="date" id="filter-date"></label>
+      <label class="incomplete-filter"><input type="checkbox" id="filter-incomplete"><span>{{ 'Incomplete only' if lang == 'en' else 'غير المكتمل فقط' }}</span></label>
+      <button class="clear-filters" id="clear-grid-filters" type="button">{{ 'Clear' if lang == 'en' else 'مسح' }}</button>
+    </div>
+    {% if draft.can_edit %}
+    <div class="bulk-tools">
+      <strong><span id="selected-row-count">0</span> {{ 'selected' if lang == 'en' else 'محدد' }}</strong>
+      <button class="button secondary small" id="copy-grid-values" type="button">{{ 'Copy answers' if lang == 'en' else 'نسخ الإجابات' }}</button>
+      <button class="button secondary small" id="paste-grid-values" type="button">{{ 'Paste answers' if lang == 'en' else 'لصق الإجابات' }}</button>
+      <select id="bulk-criterion" aria-label="{{ 'Checklist item' if lang == 'en' else 'بند التدقيق' }}"><option value="">{{ 'Choose column…' if lang == 'en' else 'اختر العمود…' }}</option>{% for criterion in criteria %}<option value="{{ criterion.id }}">{{ criterion.label_en if lang == 'en' else criterion.label_ar }}</option>{% endfor %}</select>
+      <select id="bulk-value" aria-label="{{ 'Result' if lang == 'en' else 'النتيجة' }}"><option value="">{{ 'Choose result…' if lang == 'en' else 'اختر النتيجة…' }}</option><option value="yes">{{ 'Yes' if lang == 'en' else 'نعم' }}</option><option value="no">{{ 'No' if lang == 'en' else 'لا' }}</option><option value="na">N/A</option></select>
+      <button class="button secondary small" id="bulk-apply" type="button" disabled>{{ 'Fill selected' if lang == 'en' else 'تعبئة المحدد' }}</button>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="filter-row-count" id="filter-row-count" role="status" aria-live="polite">{{ ('Showing ' ~ draft.selected_count ~ ' of ' ~ draft.selected_count ~ ' patients') if lang == 'en' else ('عرض ' ~ draft.selected_count ~ ' من ' ~ draft.selected_count ~ ' مريض') }}</div>
+
+  <div class="grid-and-inspector">
+    <div class="audit-table-wrap" tabindex="0">
+      <table class="audit-sheet-table" style="--criterion-count:{{ criteria|length }}">
+        <thead><tr>
+          <th class="pin select-column"><input id="select-visible" type="checkbox" aria-label="{{ 'Select visible rows' if lang == 'en' else 'تحديد الصفوف الظاهرة' }}"></th>
+          <th class="pin pin-doctor">{{ 'Doctor' if lang == 'en' else 'الطبيب' }}</th>
+          <th class="pin pin-date">{{ 'Date' if lang == 'en' else 'التاريخ' }}</th>
+          <th class="pin pin-file">{{ 'File no.' if lang == 'en' else 'رقم الملف' }}</th>
+          {% for criterion in criteria %}<th class="criterion-heading" title="{{ criterion.label_en }} / {{ criterion.label_ar }}"><span>{{ criterion.label_en if lang == 'en' else criterion.label_ar }}</span><small>{{ loop.index|string|replace('1','A') if false else '' }}</small></th>{% endfor %}
+          <th class="row-state-heading">{{ 'Status' if lang == 'en' else 'الحالة' }}</th>
+        </tr></thead>
+        <tbody>
+        {% for group in groups %}{% for sample in group.samples %}{% set patient = sample.candidate %}{% set complete = sample_is_complete(sample, criteria) %}
+          <tr class="audit-row {{ 'is-complete' if complete else '' }}" data-sample-id="{{ sample.id }}" data-doctor="{{ group.doctor }}" data-date="{{ patient.visit_date }}" data-patient="{{ patient.patient }}" data-file="{{ patient.file_number }}" data-treated="{{ patient.treated or '—' }}" data-calling="{{ patient.calling or '—' }}" data-entry="{{ patient.entry or '—' }}" data-exit="{{ patient.exit or '—' }}" data-has-reserve="{{ 1 if draft.payload.reserves.get(sample.group_key) else 0 }}">
+            <td class="pin select-column"><input class="row-select" type="checkbox" aria-label="{{ 'Select row' if lang == 'en' else 'تحديد الصف' }}"></td>
+            <td class="pin pin-doctor"><button class="row-inspect" type="button">{{ group.doctor }}</button></td>
+            <td class="pin pin-date">{{ patient.visit_date }}</td>
+            <td class="pin pin-file"><strong>#{{ patient.file_number }}</strong></td>
+            {% for criterion in criteria %}{% set value = sample_answer(sample, criterion.id) %}
+            <td class="audit-cell" data-criterion-id="{{ criterion.id }}"><select class="audit-answer value-{{ value or 'blank' }}" aria-label="{{ criterion.label_en if lang == 'en' else criterion.label_ar }}" {% if not draft.can_edit %}disabled{% endif %}><option value="" {% if not value %}selected{% endif %}>—</option><option value="yes" {% if value == 'yes' %}selected{% endif %}>{{ 'Yes' if lang == 'en' else 'نعم' }}</option><option value="no" {% if value == 'no' %}selected{% endif %}>{{ 'No' if lang == 'en' else 'لا' }}</option><option value="na" {% if value == 'na' %}selected{% endif %}>N/A</option></select></td>
+            {% endfor %}
+            <td class="row-state"><span class="row-status {{ 'complete' if complete else '' }}">{{ 'Complete' if complete and lang == 'en' else ('مكتمل' if complete else ('Incomplete' if lang == 'en' else 'غير مكتمل')) }}</span></td>
+          </tr>
+        {% endfor %}{% endfor %}
+        </tbody>
+      </table>
+      <div class="empty-filter-state" hidden>{{ 'No rows match these filters.' if lang == 'en' else 'لا توجد صفوف تطابق عوامل التصفية.' }}</div>
+    </div>
+
+    <aside class="patient-inspector" id="patient-inspector">
+      <div class="inspector-empty"><span>↖</span><strong>{{ 'Select a patient row' if lang == 'en' else 'اختر صف مريض' }}</strong><p>{{ 'Patient details and replacement controls appear here.' if lang == 'en' else 'ستظهر تفاصيل المريض وخيارات الاستبدال هنا.' }}</p></div>
+      <div class="inspector-content" hidden>
+        <div class="inspector-head"><div><small>{{ 'PATIENT DETAILS' if lang == 'en' else 'تفاصيل المريض' }}</small><h2 id="detail-patient"></h2></div><button id="close-inspector" type="button" aria-label="Close">×</button></div>
+        <dl><div><dt>{{ 'Doctor' if lang == 'en' else 'الطبيب' }}</dt><dd id="detail-doctor"></dd></div><div><dt>{{ 'File number' if lang == 'en' else 'رقم الملف' }}</dt><dd id="detail-file"></dd></div><div><dt>{{ 'Visit date' if lang == 'en' else 'تاريخ الزيارة' }}</dt><dd id="detail-date"></dd></div><div><dt>{{ 'Treated' if lang == 'en' else 'عولج' }}</dt><dd id="detail-treated"></dd></div></dl>
+        <div class="time-cards"><div><small>{{ 'CALLING' if lang == 'en' else 'النداء' }}</small><strong id="detail-calling"></strong></div><div><small>{{ 'ENTRY' if lang == 'en' else 'الدخول' }}</small><strong id="detail-entry"></strong></div><div><small>{{ 'EXIT' if lang == 'en' else 'الخروج' }}</small><strong id="detail-exit"></strong></div></div>
+        {% if first_checks.enabled %}{% include 'first_check_inspector.html' %}{% endif %}
+        {% if draft.status != 'finalized' %}<form id="replace-sample-form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>{{ 'Replacement reason' if lang == 'en' else 'سبب الاستبدال' }}<textarea name="reason" minlength="3" maxlength="300" rows="3" required placeholder="{{ 'For example: chart unavailable' if lang == 'en' else 'مثال: الملف غير متاح' }}"></textarea></label><button class="button danger-ghost small" type="submit">{{ 'Replace this patient' if lang == 'en' else 'استبدال هذا المريض' }}</button></form>{% endif %}
+      </div>
+    </aside>
+  </div>
+</section>
+
+<div class="grid-undo" id="grid-undo" hidden><span id="undo-message"></span><button type="button" id="undo-bulk">{{ 'Undo' if lang == 'en' else 'تراجع' }}</button></div>
+<div class="audit-bottom-bar"><div><strong id="bottom-progress">{{ draft.completed_count }} / {{ draft.selected_count }}</strong><small>{{ 'Every visible checklist cell must have a result.' if lang == 'en' else 'يجب إدخال نتيجة لكل خلية تدقيق.' }}</small></div>{% if draft.status != 'finalized' %}<form method="post" action="/raw-audits/{{ draft.id }}/cancel" onsubmit="return confirm('{{ 'Delete this audit draft?' if lang == 'en' else 'هل تريد حذف مسودة التدقيق؟' }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button danger-ghost" type="submit">{{ 'Delete draft' if lang == 'en' else 'حذف المسودة' }}</button></form>{% endif %}</div>
+<script src="/static/first_checks.js" defer></script>
+{% endblock %}

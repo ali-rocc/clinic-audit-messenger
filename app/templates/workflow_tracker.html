@@ -1,0 +1,11 @@
+{% set labels = [('Upload', 'الرفع'), ('Audit patients', 'تدقيق المرضى'), ('Review messages', 'مراجعة الرسائل'), ('Export', 'التصدير')] %}
+<nav class="workflow-tracker" aria-label="{{ 'Audit workflow' if lang == 'en' else 'مراحل التدقيق' }}">
+  <ol>
+  {% for en, ar in labels %}{% set step = loop.index %}
+    <li data-workflow-step="{{ step }}" class="{{ 'done' if step < workflow_step else ('current' if step == workflow_step else '') }}" {% if step == workflow_step %}aria-current="step"{% endif %}>
+      <span class="step-number" aria-hidden="true">{{ step }}</span><span>{{ en if lang == 'en' else ar }}{% if step == 2 and prepared|default(false) %}<small>{{ 'Provided in workbook' if lang == 'en' else 'مكتمل في الملف المرفوع' }}</small>{% endif %}</span>
+      <span class="workflow-state">{{ ('Complete' if lang == 'en' else 'مكتمل') if step < workflow_step else (('Current' if lang == 'en' else 'الحالي') if step == workflow_step else ('Pending' if lang == 'en' else 'قادم')) }}</span>
+    </li>
+  {% endfor %}
+  </ol>
+</nav>

@@ -1,0 +1,35 @@
+<section id="first-check-inspector" data-admin="{{ 1 if user.role == 'admin' else 0 }}">
+  <h3>{{ 'First check and follow-up' if lang == 'en' else 'الفحص الأول والمتابعة' }}</h3>
+  <p id="first-check-status"></p>
+  {% if draft.can_edit %}<button type="button" id="confirm-first-check" class="button primary small" disabled>{{ 'Confirm first check' if lang == 'en' else 'تأكيد الفحص الأول' }}</button>{% endif %}
+  <div class="first-check-table-wrap"><table class="first-check-table"><thead><tr><th>{{ 'Item' if lang == 'en' else 'البند' }}</th><th>{{ 'First' if lang == 'en' else 'الأول' }}</th><th>{{ 'Current' if lang == 'en' else 'الحالي' }}</th></tr></thead><tbody id="first-check-values"></tbody></table></div>
+  {% if draft.can_edit %}
+  <details class="followup-panel"><summary>{{ 'Record follow-up outcome' if lang == 'en' else 'تسجيل نتيجة المتابعة' }}</summary>
+    <form id="followup-form" class="stack-form">
+      <label>{{ 'Completed item' if lang == 'en' else 'البند المكتمل' }}<select id="followup-criterion" required></select></label>
+      <label>{{ 'Outcome' if lang == 'en' else 'النتيجة' }}<select id="followup-outcome"><option value="unknown">{{ 'Unknown' if lang == 'en' else 'غير معروف' }}</option><option value="no_reminder_recorded">{{ 'No reminder recorded' if lang == 'en' else 'لا يوجد تذكير مسجل' }}</option><option value="after_reminder">{{ 'Verified completed after reminder' if lang == 'en' else 'تم التحقق من الإكمال بعد التذكير' }}</option></select></label>
+      <label>{{ 'Linked reminder' if lang == 'en' else 'التذكير المرتبط' }}<select id="followup-reminder"><option value="">—</option></select></label>
+      <label class="checkbox-field"><input type="checkbox" id="followup-verified">{{ 'I verified completion after this reminder.' if lang == 'en' else 'تحققت من الإكمال بعد هذا التذكير.' }}</label>
+      <button class="button secondary small" type="submit">{{ 'Save outcome' if lang == 'en' else 'حفظ النتيجة' }}</button>
+    </form>
+  </details>
+  <details class="followup-panel"><summary>{{ 'Log reminder sent' if lang == 'en' else 'تسجيل تذكير مُرسل' }}</summary>
+    <form id="reminder-form" class="stack-form">
+      <div id="reminder-targets"></div>
+      <label class="checkbox-field"><input id="remind-doctor" type="checkbox">{{ 'All currently missing items for this doctor' if lang == 'en' else 'كل البنود الناقصة حالياً لهذا الطبيب' }}</label>
+      <label>{{ 'Actually sent at (Riyadh)' if lang == 'en' else 'وقت الإرسال الفعلي (الرياض)' }}<input id="reminder-sent-at" type="datetime-local" step="1" required></label>
+      <button class="button secondary small" type="submit">{{ 'Record sent reminder' if lang == 'en' else 'تسجيل التذكير المرسل' }}</button>
+    </form>
+  </details>
+  {% if user.role == 'admin' %}<details class="followup-panel"><summary>{{ 'Amend a mistaken first check' if lang == 'en' else 'تصحيح خطأ في الفحص الأول' }}</summary>
+    <form id="amend-first-check" class="stack-form">
+      <label>{{ 'Item' if lang == 'en' else 'البند' }}<select id="amend-criterion">{% for c in criteria %}<option value="{{ c.id }}">{{ c.label_en if lang == 'en' else c.label_ar }}</option>{% endfor %}</select></label>
+      <label>{{ 'Correct first result' if lang == 'en' else 'النتيجة الأولى الصحيحة' }}<select id="amend-value"><option value="yes">{{ 'Yes' if lang == 'en' else 'نعم' }}</option><option value="no">{{ 'No' if lang == 'en' else 'لا' }}</option><option value="na">N/A</option></select></label>
+      <label>{{ 'Reason (required)' if lang == 'en' else 'السبب (مطلوب)' }}<textarea id="amend-reason" minlength="3" maxlength="500" required></textarea></label>
+      <button class="button danger-ghost small" type="submit">{{ 'Amend with history' if lang == 'en' else 'تصحيح مع حفظ السجل' }}</button>
+    </form>
+  </details>{% endif %}
+  {% endif %}
+  <details class="followup-panel"><summary>{{ 'Confirmation and amendment history' if lang == 'en' else 'سجل التأكيد والتصحيحات' }}</summary><div id="first-check-history"></div></details>
+  <p id="first-check-feedback" role="status" aria-live="polite"></p>
+</section>
